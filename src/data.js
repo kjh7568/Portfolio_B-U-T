@@ -1,4 +1,4 @@
-// =========================================================
+﻿// =========================================================
 // Project data — IDs and seeds only. No real content.
 // Adding a project = adding one entry here.
 // =========================================================
@@ -401,6 +401,417 @@ public class CombatSystem : MonoBehaviour
   },
   {
     id: "p2",
+    seed: 13,
+    name: "BANG! Online",
+    genre: "온라인 멀티플레이 보드게임",
+    year: "2025",
+    desc: "보드게임 BANG!의 실시간 온라인 멀티플레이 구현",
+    tags: ["RPC", "DOTween", "Photon Fusion"],
+    overview: {
+      subtitle: "보드게임 BANG!의 실시간 온라인 멀티플레이 구현",
+      keyVisual: "./asset/bang-online/title.png",
+      links: {
+        repository: "https://github.com/kjh7568/Bang",
+        gameplay: "https://www.youtube.com/watch?v=sMGnw4uveAE",
+      },
+      meta: {
+        genre: "온라인 멀티플레이 보드게임",
+        duration: "2025.05.19 ~ 2025.05.29 (11일)",
+        team: "4인 팀",
+        environment: ["Unity 2022.3.16f1 LTS", "JetBrains Rider", "GitHub Desktop"],
+      },
+      intent: [
+        { label: "목표",       value: "보드게임 BANG!의 핵심인 **'누구도 상대의 패를 모르는 심리전'**을 온라인에서 그대로 살려내는 것이었습니다." },
+        { label: "핵심 구조",  value: "보안관·무법자·배신자 역할이 **비밀리에 배정**되어, 내 편을 모르는 채로 매 턴마다 플레이어의 행동을 통해 판단합니다." },
+        { label: "담당 역할",  value: "P2P 구조에서 **Broadcaster·Server 통신 레이어를 전담 설계**하고, 카드 기능·역할 배정·승리 판정을 구현했습니다." },
+        { label: "의도된 감정", value: "오프라인 보드게임 특유의 **긴장감과 의심의 재미**를 온라인 멀티플레이로 이식하는 것이 이 프로젝트의 출발점이었습니다." },
+      ],
+      techChips: ["Unity 2022 LTS", "Photon Fusion", "NetworkBehaviour", "[Networked] Field Sync", "RPC", "ScriptableObject", "DoTween"],
+    },
+    features: [
+      {
+        num: 1,
+        title: "방 코드 하나로 같은 테이블에",
+        desc: "방 번호만 공유하면 누구든 바로 참가할 수 있습니다. 닉네임이 실시간 동기화되며, 멤버가 모두 모이는 순간 게임을 시작할 수 있습니다.",
+        image: "./asset/bang-online/feature-1.png",
+      },
+      {
+        num: 2,
+        title: "아무도 모르는 내 역할",
+        desc: "게임 시작과 동시에 역할이 나에게만 보이게 배정됩니다. 누가 내 편인지 모른 채 턴이 시작되고, 상대의 행동이 유일한 단서가 됩니다.",
+        image: "./asset/bang-online/feature-2.png",
+      },
+      {
+        num: 3,
+        title: "누구를 쏠지가 곧 전략이다",
+        desc: "뱅! 카드로 원하는 상대를 직접 골라 공격합니다. 상대는 빗나감 카드로 막을지, 피해를 감수할지 선택해야 합니다.",
+        image: "./asset/bang-online/feature-3.gif",
+      },
+    ],
+    featuresVideo: "https://www.youtube.com/watch?v=sMGnw4uveAE",
+    challenges: [
+      {
+        // SECTION C — 구조 설계 / 닉네임 동기화
+        title: "닉네임 동기화 구조 재설계",
+        subtitle: "도착 순서 의존을 끊고 통신 중계 컴포넌트 스폰을 기다리는 비동기 구조로 전환",
+        media: {
+          before: {
+            src: "./asset/bang-online/TS1_Before.png",
+            label: "해결 전",
+            note: "닉네임이 한 칸씩 밀림 + 인게임 진입 시 튕김",
+            caption: "도착 순서에 따라 슬롯이 어긋났고, 씬 전환 시 클라이언트가 강제 종료되었습니다.",
+          },
+          after: {
+            src: "./asset/bang-online/TS1_After.png",
+            label: "해결 후",
+            note: "어떤 순서로 들어와도 정확한 매핑",
+            caption: "PlayerRef를 키로 매핑하고, 통신 중계 컴포넌트 스폰을 기다린 뒤 RPC를 호출합니다.",
+          },
+        },
+
+        problem:
+            "대기방에서 4명의 닉네임이 **한 칸씩 밀려 표시**되고, " +
+            "인게임 진입 시 **NullReference로 클라이언트가 강제 종료**되었습니다.",
+
+        cause:
+            "닉네임을 **표시용 목록에 도착 순서대로 쌓는 구조**라 RPC 도착 순서가 어긋나면 슬롯이 밀렸고, " +
+            "통신 중계 컴포넌트가 스폰되기 전 RPC를 호출하면 Null 참조가 발생했습니다.",
+
+        alternatives: [
+          {
+            label: "대안 1",
+            title: "서버 락 기반 큐 동기화",
+            body:
+                "OnPlayerJoined마다 락으로 닉네임 RPC 순서를 강제합니다. " +
+                "씬 전환 시 같은 타이밍 어긋남이 재발합니다.",
+          },
+          {
+            label: "대안 2",
+            title: "PlayerRef 키 매핑 + 비동기 대기",
+            body:
+                "PlayerRef로 직접 매핑해 순서 의존을 끊고, " +
+                "통신 중계 컴포넌트 스폰을 기다린 뒤 RPC를 호출합니다. " +
+                "인게임에서는 호스트 매핑을 일괄 캐시합니다.",
+            chosen: true,
+          },
+        ],
+
+        why: [
+          "**순서 무관**: PlayerRef를 키로 쓰면 RPC 도착 순서가 어떻든 정확히 매핑됩니다.",
+          "**타이밍 어긋남 해소**: 통신 중계 컴포넌트 스폰을 대기해 Null 참조를 차단합니다.",
+        ],
+
+        tradeoff: [
+          "**지연**: 클라이언트 진입 시마다 통신 중계 컴포넌트 스폰을 잠시 대기합니다.",
+          "**제약**: UI 표시용 목록과 키 매핑이 공존해 자료구조를 완전히 통일하지 못했습니다.",
+        ],
+
+        results: [
+          { metric: "한 칸 밀림 → 정확 매핑",   label: "닉네임 슬롯 정합성" },
+          { metric: "발생 → 0건",               label: "씬 전환 시 NullReference" },
+          { metric: "호스트 단독 → 전원 공유",  label: "인게임 닉네임 보유 범위" },
+        ],
+
+        code: {
+          caption:
+              "클라이언트가 통신 중계 컴포넌트의 스폰을 비동기로 기다린 뒤 PlayerRef와 함께 닉네임을 전송하고, " +
+              "호스트가 PlayerRef를 키로 매핑한 다음 모든 클라이언트에 일괄 브로드캐스트하는 흐름입니다.",
+          files: [
+            {
+              name: "Server.cs",
+              lang: "C#",
+              highlightLines: [11, 14, 17, 20],
+              body:
+                  `// 통신 중계 컴포넌트 스폰을 기다린 뒤 닉네임 RPC를 호출합니다.
+using System.Threading.Tasks;
+using Fusion;
+using UnityEngine;
+
+public partial class Server : MonoBehaviour, INetworkRunnerCallbacks
+{
+    public void OnConnectedToServer(NetworkRunner runner)
+    {
+        // 콜백 안에서 바로 RPC를 부르면 통신 중계 컴포넌트가 아직 없을 수 있어, async 메서드로 분리합니다.
+        SyncNickName(runner.LocalPlayer);
+    }
+
+    public async void SyncNickName(PlayerRef playerRef)
+    {
+        // 통신 중계 컴포넌트가 스폰될 때까지 프레임을 양보하며 대기합니다.
+        var broadcaster = await WaitForBroadcasterAsync();
+
+        // 닉네임과 함께 PlayerRef를 같이 보내, 호스트가 키 기반으로 매핑할 수 있게 합니다.
+        Broadcaster.Instance.RPC_SendMyNickName2Server(Player.LocalPlayer.BasicStat.nickName, playerRef);
+    }
+
+    public async Task<Broadcaster> WaitForBroadcasterAsync()
+    {
+        Broadcaster broadcaster = null;
+        while (broadcaster == null)
+        {
+            await Task.Yield();
+            broadcaster = FindObjectOfType<Broadcaster>();
+        }
+        return broadcaster;
+    }
+}`,
+            },
+            {
+              name: "Broadcaster.cs",
+              lang: "C#",
+              highlightLines: [11, 15, 35, 43],
+              body:
+                  `// PlayerRef를 키로 닉네임을 매핑하고 모든 클라이언트에 전달합니다.
+using System.Collections.Generic;
+using Fusion;
+
+public partial class Broadcaster : NetworkBehaviour
+{
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    public void RPC_SendMyNickName2Server(string nickname, PlayerRef playerRef)
+    {
+        // 도착 순서에 의존하지 않도록 PlayerRef로 직접 매핑합니다.
+        Player.GetPlayer(playerRef).BasicStat.nickName = nickname;
+        Server.Instance.nicknameBuffer.Add(nickname);
+
+        // 전체 클라이언트에 현재까지 모인 닉네임을 한 번에 알립니다.
+        RPC_SetNickNameUi(Server.Instance.nicknameBuffer.ToArray());
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_SetNickNameUi(string[] nicknames)
+    {
+        FindObjectOfType<WatingSetting>()?.UpdateNicknameTexts(nicknames);
+    }
+
+    // 인게임 진입 후 호스트가 보유한 모든 매핑을 요청자에게 일괄 전달합니다.
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    public void RPC_RequestAllNicknames(PlayerRef requester)
+    {
+        List<PlayerRef> refs = new();
+        List<string> nicks = new();
+        foreach (var p in Player.ConnectedPlayers)
+        {
+            refs.Add(p.playerRef);
+            nicks.Add(p.BasicStat.nickName);
+        }
+        RPC_ReceiveAllNicknames(requester, refs.ToArray(), nicks.ToArray());
+    }
+
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_ReceiveAllNicknames(PlayerRef requester, PlayerRef[] refs, string[] nicks)
+    {
+        if (Runner.LocalPlayer != requester) return;
+        for (int i = 0; i < refs.Length; i++)
+            UIManager.NicknameCache[refs[i]] = nicks[i];
+    }
+}`,
+            },
+          ],
+        },
+      },
+      {
+        // SECTION D — 구조 설계 / 의존성
+        title: "RPC 통신 구조 재설계",
+        subtitle: "분산된 RPC를 단일 진입점과 [Networked] 필드 동기화로 정리",
+        media: {
+          before: {
+            src: "./asset/bang-online/TS2_Before.png",
+            label: "해결 전",
+            note: "HP가 서버/클라에서 어긋남",
+            caption: "RPC가 여러 클래스에 흩어져 있고, 기능마다 새 RPC를 작성해야 했습니다.",
+          },
+          after: {
+            src: "./asset/bang-online/TS2_After.png",
+            label: "해결 후",
+            note: "필드 선언만으로 자동 동기화",
+            caption: "[Networked] 필드와 단일 진입점으로 통신 책임을 분리했습니다.",
+          },
+        },
+
+        problem:
+          "기능이 늘수록 **HP 같은 공유 데이터가 서버/클라에서 불일치**했고, " +
+          "어떤 RPC가 어느 값을 갱신했는지 추적이 어려워 **버그 하나에 하루 이상**이 들었습니다.",
+
+        cause:
+          "**필요할 때마다 RPC로 받아 캐싱하는 방식**이라 같은 값을 갱신하는 RPC가 여러 클래스에 흩어졌고, " +
+          "**권한 분리 없이 서버/클라가 같은 필드를 각자 수정**해 상태가 어긋났습니다.",
+
+        alternatives: [
+          {
+            label: "대안 1",
+            title: "기존 RPC 구조 + 캐싱 보정",
+            body:
+              "동기화가 깨지는 지점마다 보정 RPC를 추가합니다. " +
+              "일정 손실은 적지만 기능이 늘 때마다 보정 RPC도 함께 누적됩니다.",
+          },
+          {
+            label: "대안 2",
+            title: "[Networked] 필드 + 진입점 단일화",
+            body:
+              "공유 상태는 [Networked] 필드로, RPC는 액션 트리거로만 남기고, " +
+              "진입점을 통신 중계 컴포넌트 한 곳으로 모읍니다.",
+            chosen: true,
+          },
+        ],
+
+        why: [
+          "**자동 동기화**: State Authority 갱신이 모든 클라로 전파돼 보정 코드가 사라집니다.",
+          "**단일 진입점**: 모든 RPC가 한 파일에 모여 통신 흐름을 한 곳에서 추적할 수 있습니다.",
+        ],
+        tradeoff: [
+          "**비대화**: 모든 RPC가 통신 중계 컴포넌트 한 클래스에 모여 파일이 비대해졌습니다.",
+          "**권한 분기**: 상태 갱신 코드마다 서버/클라 권한 분기를 명시해야 합니다.",
+        ],
+
+        results: [
+          { metric: "RPC 2~3개 → 필드 1줄", label: "신규 동기화 1건 작성 비용" },
+          { metric: "다수 → 0줄",            label: "서버/클라 상태 보정 코드" },
+          { metric: "분산 → 단일 클래스",    label: "RPC 통신 진입점" },
+        ],
+
+        code: {
+          caption:
+            "Player에 [Networked] 필드를 선언하고, Broadcaster가 State Authority 권한으로 값을 갱신하는 구조입니다. " +
+            "필드 한 줄로 동기화가 끝나므로, 새 기능이 추가될 때 RPC를 새로 작성할 필요가 없어졌습니다.",
+          files: [
+            {
+              name: "Player.cs",
+              lang: "C#",
+              highlightLines: [5, 11, 26, 28],
+              body:
+`// [Networked] 필드 동기화를 담당하는 플레이어 본체입니다.
+using Fusion;
+using UnityEngine;
+
+public class Player : NetworkBehaviour
+{
+    [SerializeField] private PlayerInGameStat playerInGameStat;
+    public PlayerInGameStat InGameStat => playerInGameStat;
+
+    // 필드 한 줄을 선언하면 State Authority의 변경이 모든 클라이언트로 자동 전파됩니다.
+    [Networked] public int SyncPlayerHp { get; set; }
+
+    public static Player LocalPlayer;
+    public PlayerRef playerRef;
+
+    public override void Spawned()
+    {
+        playerRef = Object.InputAuthority;
+
+        if (Object.HasInputAuthority)
+        {
+            LocalPlayer = this;
+        }
+
+        // 초기값은 서버(State Authority)만 세팅합니다. 이후 동기화는 Fusion이 담당합니다.
+        if (Runner.IsServer)
+        {
+            SyncPlayerHp = playerInGameStat.hp;
+        }
+    }
+}`,
+            },
+            {
+              name: "Broadcaster.cs",
+              lang: "C#",
+              highlightLines: [17, 22, 29],
+              body:
+`// 모든 RPC의 단일 진입점입니다.
+using Fusion;
+using UnityEngine;
+
+public class Broadcaster : NetworkBehaviour
+{
+    public static Broadcaster Instance;
+
+    public override void Spawned()
+    {
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    // 공격 처리 — 서버에서 [Networked] 필드만 갱신하면 모든 클라에 자동 반영됩니다.
+    [Rpc(RpcSources.All, RpcTargets.All)]
+    public void RPC_NotifyBang(PlayerRef attackRef, PlayerRef targetRef)
+    {
+        if (Runner.IsServer)
+        {
+            // 동기화는 이 한 줄로 끝납니다. 별도 보정 RPC가 필요 없습니다.
+            Player.GetPlayer(targetRef).SyncPlayerHp--;
+            RPC_PlayerHpSync();
+        }
+    }
+
+    // UI 갱신만 트리거합니다. 값 자체는 [Networked] 필드가 이미 들고 있습니다.
+    [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+    public void RPC_PlayerHpSync()
+    {
+        foreach (var player in Player.ConnectedPlayers)
+        {
+            player.GetComponentInChildren<PlayerUI>()?.UpdatePlayerHp();
+        }
+    }
+}`,
+            },
+          ],
+        },
+      },
+    ],
+    retrospective: {
+      keep: [
+        {
+          title: "통신 호출과 권한을 한 클래스로 모은 설계.",
+          body: [
+            "네트워크 호출을 한 클래스에서만 관리하고 서버 권한도 함께 명시했습니다.",
+            "상태가 어긋날 때 **이 파일 하나만 보면 원인이** 빠르게 잡혔습니다.",
+          ],
+        },
+        {
+          title: "카드·캐릭터·직업을 인터페이스로 분리한 설계.",
+          body: [
+            "역할별로 인터페이스를 두어 신규 추가가 기존 코드를 건드리지 않게 했습니다.",
+            "9일 일정에서도 **확장을 막는 코드는 쓰지 않겠다는** 판단이 유효했습니다.",
+          ],
+        },
+      ],
+      problem: [
+        {
+          title: "체력 데이터를 두 변수에서 이중으로 갱신한 점.",
+          body: [
+            "자동 동기화 필드를 써도 로컬 변수를 함께 갱신하는 이중 관리가 남았습니다.",
+            "**단일 소스 구조로 옮긴 뒤** 이전 구조의 잔재를 미처 정리하지 못한 게 아쉬웠습니다.",
+          ],
+        },
+        {
+          title: "승리 판정에서 직업을 이름 문자열로 비교한 점.",
+          body: [
+            "직업 인터페이스를 두고도 판정 로직은 이름 문자열로 직업을 식별했습니다.",
+            "시간이 촉박해서 **인터페이스로 만든 약속을** 정작 핵심 로직에서 우회한 게 아쉬웠습니다.",
+          ],
+        },
+      ],
+      try: [
+        {
+          num: 1,
+          title: "체력 변수를 자동 동기화 필드 하나로 통합",
+          body: "로컬 체력 변수는 읽기 전용으로 두고, 모든 변경은 자동 동기화 필드 한 곳에서 처리해 이중 갱신과 보정 코드를 없앱니다.",
+        },
+        {
+          num: 2,
+          title: "카드 실행 로직을 각 카드 클래스에 위임",
+          body: "카드 이름 기반 분기를 없애고 각 카드 클래스가 실행 로직을 직접 갖도록 전환해 새 카드 추가 시 시스템 수정을 없앱니다.",
+        },
+        {
+          num: 3,
+          title: "승리 판정을 직업 데이터 기반으로 재설계",
+          body: "이름 문자열 비교를 없애고 직업 데이터의 진영 정보를 읽어 판정해 새 직업 추가 시 판정 로직 수정을 없앱니다.",
+        },
+      ],
+    },
+  },
+  {
+    id: "p3",
     seed: 23,
     name: "Tavern Tales",
     genre: "길드 운영 시뮬레이션 / 오토배틀러",
@@ -777,374 +1188,6 @@ protected override void ExecuteAttack()
       ],
     },
   },
-  {
-    id: "p3",
-    seed: 11,
-    name: "Clone Puzzle",
-    genre: "퍼즐 플랫포머",
-    year: "2026",
-    desc: "혼자서 둘이 되는 시간차 협력 퍼즐 플랫포머",
-    tags: ["URP 2D", "Physics2D", "DOTween", "Unity Input System"],
-    overview: {
-      subtitle: "혼자서 둘이 되는 시간차 협력 퍼즐 플랫포머",
-      keyVisual: "./asset/clone-puzzle/title.png",
-      links: {
-        repository: "https://github.com/kjh7568/Clone-Puzzle",   // 소스 코드 URL
-        gameplay: "https://www.youtube.com/watch?v=H0rjVcHeFKU",     // 플레이 영상 URL
-      },
-      meta: {
-        genre: "퍼즐 플랫포머",
-        duration: "2026.04.15 ~ 2026.04.27 (13일)",
-        team: "1인 (단독 개발)",
-        environment: ["Unity 6 (6000.3.6f1)", "JetBrains Rider", "Fork"],
-      },
-      intent: [
-        { label: "목표",       value: "혼자서도 **협력 퍼즐의 쾌감**을 느낄 수 있는 경험을 만드는 것입니다." },
-        { label: "핵심 구조",  value: "플레이어의 행동을 **프레임 단위로 녹화**해, 클론으로 재생되는 **시간차 협력**을 구현했습니다." },
-        { label: "디자인",     value: "기믹 조합으로 매 스테이지마다 **어떻게 써야 하지?**라는 발견을 반복하게 했습니다." },
-        { label: "의도된 감정", value: "정답을 스스로 설계하는 과정에서 **창작의 성취감**이 남도록 의도했습니다." },
-      ],
-      techChips: [
-        "Unity 6",
-        "URP 2D",
-        "Physics2D",
-        "DOTween",
-        "ScriptableObject",
-        "Interface-driven Architecture",
-        "Unity Input System",
-      ],
-    },
-    features: [
-      {
-        num: 1,
-        title: "내 행동이 클론이 됩니다",
-        desc: "한 번의 플레이가 녹화되어 클론으로 재생됩니다. 과거의 내가 지금의 나를 돕는 시간차 협력 구조입니다.",
-        image: "./asset/clone-puzzle/feature-1.gif",
-      },
-      {
-        num: 2,
-        title: "매 스테이지, 새로운 발견",
-        desc: "저울 · 버튼 · 물체 등 기믹마다 규칙이 다릅니다. 매 스테이지마다 새로운 조합을 발견하는 즐거움이 있습니다.",
-        image: "./asset/clone-puzzle/feature-2.gif",
-      },
-      {
-        num: 3,
-        title: "내가 직접 짜는 팀 전략",
-        desc: "클론과 나의 행동 순서를 직접 설계합니다. 정답이 주어지지 않는, 풀이 설계의 성취감을 의도했습니다.",
-        image: "./asset/clone-puzzle/feature-3.gif",
-      },
-    ],
-    featuresVideo: "https://youtu.be/H0rjVcHeFKU",
-    // Section C / D — Technical Challenges.
-    // Each entry follows the new SOLUTION block model:
-    //   alternatives: [{ label, title, body }, { label, title, body, chosen: true }]
-    //   why:      한 줄 (자연 줄바꿈으로 2줄까지)
-    //   tradeoff: 한 줄, 영문 placeholder
-    challenges: [
-      {
-        // SECTION C — Technical Challenge 01
-        title: "저울/도르레 스택 무게 합산",
-        subtitle: "스택 구조에서도 모든 무게를 누락 없이 합산하도록 개선",
-        media: {
-          before: {
-            src: "./asset/clone-puzzle/TS1_Before.gif",
-            alt: "무게가 누락되는 저울 기믹 문제 상황",
-            label: "해결 전",
-            note: "위쪽 무게 누락",
-            caption: "위쪽 물체의 무게가 누락되어 저울 반응이 의도와 다르게 보이던 상태",
-          },
-          after: {
-            src: "./asset/clone-puzzle/TS1_After.gif",
-            alt: "스택 무게가 합산되는 저울 기믹 개선 후",
-            label: "해결 후",
-            note: "스택 무게 합산",
-            caption: "스택된 물체의 무게를 합산해 기믹 결과가 예측 가능하게 바뀐 상태",
-          },
-        },
-        problem:
-          "**맨 아래 무게만 인식**하고, 플레이어나 다른 물체가 박스 위에 오르는 경우에도 **위쪽 무게가 누락**됐습니다.",
-        cause:
-          "**1-Step 검사 구조**로, 각 무게 소스가 바로 아래 ScalePlatform에만 등록되어 **상단 무게가 누락**됐습니다.",
-        alternatives: [
-          {
-            label: "대안 1",
-            title: "접촉 이벤트 그래프",
-            body: "박스 접촉 이벤트로 '얹힘/떨어짐' 그래프를 유지하고, 루트가 따라가며 무게를 합산.",
-          },
-          {
-            label: "대안 2",
-            title: "위쪽 OverlapBox 후 합산",
-            body: "저울에 닿은 박스만 위쪽 OverlapBox로 무게를 더해 Register 호출. FixedUpdate마다 폴링.",
-            chosen: true,
-          },
-        ],
-        why: [
-          "이벤트 손실이 구조적으로 없는 **폴링 구조**이기 때문입니다.",
-          "**기존 Platform 코드 변경 없이** 스택·소스 종류를 확장할 수 있기 때문입니다.",
-        ],
-        tradeoff: [
-          "**비용**: FixedUpdate마다 OverlapBoxAll 2회 호출.",
-          "**제약**: 2단 스택까지만 정확하며, 2단 이상 적재할 상황이 없다는 전제로 감수했습니다.",
-        ],
-        results: [
-          { metric: "1단 → 2단",     label: "스택 무게 인식" },
-          { metric: "0 줄",          label: "Platform 코드 변경" },
-          { metric: "+1 Component",  label: "새 무게 소스 추가 비용" },
-        ],
-        code: {
-          filename: "Assets/3.Script/Interaction/ScaleWeightSource.cs",
-          language: "csharp",
-          caption: "저울 위 박스가 자기 위쪽 한 단계를 OverlapBox로 합산해 플랫폼에 등록",
-          highlightLines: [27],
-          body:
-`// 저울 위에 올라간 물체의 무게를 계산해서 플랫폼에 전달하는 클래스입니다.
-public class ScaleWeightSource : MonoBehaviour
-{
-    // 내 무게와 위에 얹힌 무게를 함께 계산합니다.
-    // 매 프레임 확인해서 충돌 이벤트 누락을 피했습니다.
-    private void FixedUpdate()
-    {
-        // 들려 있는 동안은 저울에서 제외합니다.
-        if (_carryable != null && _carryable.IsCarried)
-        {
-            Unregister();
-            return;
-        }
-
-        // 아래에 다른 박스가 없을 때만 저울에 등록합니다.
-        ScalePlatform found = FindScalePlatformBelow();
-
-        if (found != null)
-        {
-            // 다른 저울로 이동했다면 이전 등록을 먼저 해제합니다.
-            if (found != _currentPlatform)
-            {
-                Unregister();
-                _currentPlatform = found;
-            }
-            // 스택 전체 무게를 한 번에 넘겨줍니다.
-            found.Register(this, GetWeight() + GetWeightOnTop());
-        }
-        else
-        {
-            Unregister();
-        }
-    }
-
-    // 바로 위 한 단계만 확인해 얹힌 무게를 더합니다.
-    // 이 프로젝트에서는 2단 스택까지만 필요했습니다.
-    private int GetWeightOnTop()
-    {
-        Bounds b = _collider.bounds;
-        Vector2 center = new Vector2(b.center.x, b.max.y + 0.1f);
-        Vector2 size   = new Vector2(b.size.x * 0.8f, 0.2f);
-
-        Collider2D[] hits = Physics2D.OverlapBoxAll(center, size, 0f);
-        int total = 0;
-        foreach (Collider2D hit in hits)
-        {
-            if (hit.gameObject == gameObject) continue;
-            // 들려 있는 박스는 계산에서 제외합니다.
-            ICarryable carryable = hit.GetComponent<ICarryable>();
-            if (carryable != null && carryable.IsCarried) continue;
-            ScaleWeightSource ws = hit.GetComponent<ScaleWeightSource>();
-            if (ws != null) total += ws.GetWeight();
-        }
-        return total;
-    }
-}`,
-        },
-      },
-      {
-        // SECTION D — Technical Challenge 02
-        title: "입력 녹화/재생 결정론",
-        subtitle: "실행 순서 의존을 제거해 클론 입력을 100% 일치시키도록 개선",
-        media: {
-          before: {
-            src: "./asset/clone-puzzle/TS2_Before.gif",
-            alt: "클론 입력 재생이 어긋나는 문제 상황",
-            label: "해결 전",
-            note: "입력 소비 순서에 따라 위치 불일치",
-            caption: "입력 소비 순서에 따라 클론이 같은 행동을 다르게 재생하던 상태",
-          },
-          after: {
-            src: "./asset/clone-puzzle/TS2_After.gif",
-            alt: "클론 입력 재생이 일치하는 개선 후",
-            label: "해결 후",
-            note: "녹화/소비 분리로 동일 위치 재생",
-            caption: "녹화용 입력과 소비용 입력을 분리해 클론 행동이 일관되게 재생되는 상태",
-          },
-        },
-        problem:
-          "점프·인터랙트처럼 **누른 순간 한 번**만 인식하는 입력에서 클론이 같은 입력을 **다르게 재생**하는 현상이 있었습니다.",
-        cause:
-          "녹화용·소비용 플래그를 **하나의 변수**로 공유해, Actor가 먼저 소비하면 같은 프레임의 녹화 단계가 false를 기록하는 **실행 순서 의존**이 원인이었습니다.",
-        alternatives: [
-          {
-            label: "대안 1",
-            title: "단일 플래그 + 실행 순서 고정",
-            body: "단일 플래그를 유지하고 [녹화 → 소비] 실행 순서를 Unity 프로젝트 설정으로 고정.",
-          },
-          {
-            label: "대안 2",
-            title: "녹화용 / 소비용 플래그 분리",
-            body: "입력 1회당 _jumpPressed(소비용)와 _jumpRecord(프레임 끝 초기화)를 동시에 set — 녹화·소비 시점 독립.",
-            chosen: true,
-          },
-        ],
-        why: [
-          "외부 설정이 아닌 **컴포넌트 자체로 결정론 보증**.",
-          "**IInputProvider 시그니처 보존**: Actor·Playback 변경 0줄.",
-        ],
-        tradeoff: [
-          "**비용**: 입력 액션당 bool 필드 2개 (점프 → _jumpPressed + _jumpRecord).",
-          "**제약**: 새 입력마다 두 필드 set 필수이며, 누락 시 입력이 조용히 사라짐.",
-        ],
-        results: [
-          { metric: "부분 손실 → 100%", label: "클론 재생 일치율" },
-          { metric: "0 줄",              label: "외부 코드 변경" },
-          { metric: "있음 → 없음",       label: "실행 순서 의존" },
-        ],
-        code: {
-          caption: "같은 입력 1회당 소비용/녹화용 두 필드를 동시에 set — 호출 순서와 무관하게 동일 결과",
-          files: [
-            {
-              name: "Assets/3.Script/Input/InputRecorder.cs",
-              lang: "C#",
-              highlightLines: [40],
-              body:
-`// 플레이어 입력을 녹화하면서 Actor에게도 같은 입력을 제공하는 클래스입니다.
-public class InputRecorder : MonoBehaviour, IInputProvider, IRecordable
-{
-    // 입력을 소비할 값과 녹화에 남길 값을 따로 둡니다.
-    // ConsumeXxx()가 읽으면 바로 false로 바뀝니다.
-    private bool _jumpPressed;
-    private bool _interactPressed;
-    private bool _carryPressed;
-    // 녹화용 값은 기록이 끝난 뒤에만 비웁니다.
-    private bool _jumpRecord;
-    private bool _interactRecord;
-    private bool _carryRecord;
-
-    private Vector2 _moveDirection;
-    private List<FrameInput> _recordedFrames = new();
-    private float _recordStartTime;
-    private bool _isRecording;
-
-    // Actor가 읽는 입력 인터페이스입니다.
-    public Vector2 MoveDirection => _moveDirection;
-
-    public bool ConsumeJump()
-    {
-        bool v = _jumpPressed; _jumpPressed = false; return v;
-    }
-    // 나머지 입력도 같은 방식으로 소비합니다.
-
-    // 같은 입력 한 번을 두 용도에 함께 저장합니다.
-    public void SetInput(Vector2 move, bool jump, bool interact, bool carry)
-    {
-        _moveDirection = move;
-        if (jump)     { _jumpPressed    = true; _jumpRecord    = true; }
-        if (interact) { _interactPressed = true; _interactRecord = true; }
-        if (carry)    { _carryPressed   = true; _carryRecord   = true; }
-    }
-
-    // 입력을 한 프레임 단위로 기록합니다.
-    private void FixedUpdate()
-    {
-        if (!_isRecording) return;
-
-        _recordedFrames.Add(new FrameInput
-        {
-            timestamp       = Time.time - _recordStartTime,
-            moveDirection   = _moveDirection,
-            jumpPressed     = _jumpRecord,       // Consume 순서와 상관없이 남아 있습니다.
-            interactPressed = _interactRecord,
-            carryPressed    = _carryRecord,
-        });
-
-        // 기록이 끝난 뒤 녹화용 값만 비웁니다.
-        _jumpRecord = _interactRecord = _carryRecord = false;
-    }
-}`,
-            },
-            {
-              name: "Assets/3.Script/Input/IInputProvider.cs",
-              lang: "C#",
-              body:
-`// 플레이어와 클론이 같은 방식으로 입력을 넘기기 위한 인터페이스입니다.
-// 플레이어는 버튼 입력을, 클론은 녹화 데이터를 이 형태로 제공합니다.
-public interface IInputProvider
-{
-    // 이동 방향을 넘깁니다. (-1 ~ 1)
-    Vector2 MoveDirection { get; }
-
-    // 점프 입력은 한 번 읽으면 소비됩니다.
-    bool ConsumeJump();
-
-    // 인터랙트 입력도 한 번 읽으면 소비됩니다.
-    bool ConsumeInteract();
-
-    // 집기와 내려놓기 입력도 같은 규칙을 따릅니다.
-    bool ConsumeCarry();
-}`,
-            },
-          ],
-        },
-      },
-    ],
-    retrospective: {
-      keep: [
-        {
-          title: "IInputProvider 인터페이스 분리.",
-          body: [
-            "플레이어와 클론을 같은 인터페이스로 연결해 **이중 플래그 도입** 비용을 줄였습니다.",
-            "Actor·ClonePlayback 변경 0줄로 설계 비용 절감을 증명했습니다.",
-          ],
-        },
-        {
-          title: "플레이어 경험 기준의 문제 정의.",
-          body: [
-            "TROUBLESHOOTING 02는 '**퍼즐 메커닉 자체가 무너진다**'는 경험 문제였습니다.",
-            "플레이어가 실제로 겪는 결과를 기준으로 심각도를 판단했습니다.",
-          ],
-        },
-      ],
-      problem: [
-        {
-          title: "저울 기믹에서 2단 고정 스택 한계.",
-          body: [
-            "OverlapBox가 바로 위 한 단계만 검사해 **3단 이상 적재 시 상단 무게가 누락**됩니다.",
-            "'2단까지만 사용'을 전제로 스택 깊이를 가정에 묻어둔 설계입니다.",
-          ],
-        },
-        {
-          title: "스테이지 이터레이션 구조의 부재.",
-          body: [
-            "스테이지 데이터는 분리했지만, 기믹 배치는 씬 편집에 의존했습니다.",
-            "**기획 변경(스테이지 추가 등)마다 씬 작업이 필요한** 구조라 이터레이션이 느려졌습니다.",
-          ],
-        },
-      ],
-      try: [
-        {
-          num: 1,
-          title: "여러 층으로 쌓인 무게까지 계산",
-          body: "바로 위 한 칸만 보던 방식을 바꿔, 쌓인 물체를 끝까지 따라갑니다. 층수가 늘어나도 무게가 빠지지 않게 합니다.",
-        },
-        {
-          num: 2,
-          title: "입력 종류를 한 곳에서 관리",
-          body: "점프, 상호작용, 집기 입력을 한 목록에서 관리합니다. 새 입력도 녹화와 재생에 함께 반영되게 합니다.",
-        },
-        {
-          num: 3,
-          title: "클론 재생 방식 다양화",
-          body: "클론을 한 번만 움직일지, 반복할지, 횟수를 정할지 선택합니다. 스테이지마다 필요한 방식으로 조정합니다.",
-        },
-      ],
-    },
-  },
 ];
 
 // =========================================================
@@ -1153,9 +1196,9 @@ public interface IInputProvider
 // =========================================================
 window.OTHER_PROJECTS = [
   { name: "Hive Survivor",  genre: "2D 탑다운 / 뱀서라이크",      year: "2025" },
-  { name: "BANG! Online",   genre: "온라인 멀티플레이 보드게임",  year: "2025" },
-  { name: "Augment Zero",   genre: "FPS / 로그라이크",            year: "2025" },
   { name: "Legend of Gem",  genre: "3D 핵앤슬래시 액션 RPG",      year: "2025" },
+  { name: "Augment Zero",   genre: "FPS / 로그라이크",             year: "2025" },
+  { name: "Clone Puzzle",   genre: "퍼즐 플랫포머",                year: "2026" },
 ];
 
 // =========================================================
